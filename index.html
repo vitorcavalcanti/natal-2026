@@ -138,6 +138,8 @@ footer{margin-top:44px;font-family:var(--mono);font-size:11px;letter-spacing:.08
 .leaflet-popup-content-wrapper{background:var(--night-2);color:var(--snow);border-radius:11px;border:1px solid var(--line)}
 .leaflet-popup-tip{background:var(--night-2)}
 .leaflet-popup-content{margin:12px 14px;font-size:.87rem;line-height:1.5}
+@media (max-width:860px){.leaflet-popup-content{max-height:34vh;overflow-y:auto}
+.leaflet-popup-content-wrapper{max-width:calc(100vw - 76px)}}
 .leaflet-popup-content b{display:block;margin-bottom:4px;font-size:.94rem}
 .leaflet-popup-content .ph{font-family:var(--mono);color:var(--lamp)}
 .leaflet-popup-content .ph.shut{color:var(--ember)}
@@ -198,6 +200,8 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
 (function(){
   "use strict";
   var GROUPS=[{k:"mercado",l:"Mercados de Natal"},{k:"comida",l:"Comer e beber"},{k:"atracao",l:"Atrações"}];
+// o popup abre desviando dos botoes de zoom e de camadas do mapa
+var POPOPTS={maxWidth:280,keepInView:true,autoPanPaddingTopLeft:L.point(54,18),autoPanPaddingBottomRight:L.point(18,42)};
   var listEl=document.getElementById('list'),titleEl=document.getElementById('daytitle'),
       metaEl=document.getElementById('daymeta'),tipEl=document.getElementById('lastday'),
       daysEl=document.getElementById('days'),travelEl=document.getElementById('travel');
@@ -300,7 +304,7 @@ card.classList.add('flash');
           L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
             popupAnchor:[0,-14],html:'<div class="pin '+p.kind+'">'+num+'</div>'})})
            .bindPopup('<b>'+esc(p.name)+'</b><span class="ph">'+esc(lab.txt)+'</span><br>'+esc(p.note)+
-             '<br><a href="'+p.gmaps+'" target="_blank" rel="noopener">Google Maps</a>')
+             '<br><a href="'+p.gmaps+'" target="_blank" rel="noopener">Google Maps</a>',POPOPTS)
            .on('click',function(){highlight(num);})
            .addTo(layer);
         }
