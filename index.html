@@ -90,6 +90,10 @@ ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 li.card{background:var(--night-2);border:1px solid var(--line);border-radius:13px;padding:14px 16px;transition:border-color .15s,background .15s}
 li.card.shut{opacity:.5}
 li.card.flash{border-color:var(--lamp);background:var(--night-3)}
+li.card.pinned{margin-top:7px;position:relative}
+li.card.pinned::before{content:"selecionado no mapa";position:absolute;top:-9px;left:14px;
+background:var(--lamp);color:#12163A;font-family:var(--mono);font-size:9px;letter-spacing:.12em;
+text-transform:uppercase;border-radius:4px;padding:1px 6px}
 .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .card-name{font-weight:600;font-size:.98rem}
 .card-num{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;
@@ -225,13 +229,29 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
   L.control.layers(BASES,null,{position:'topright'}).addTo(map);
   var layer=L.layerGroup().addTo(map);
 
-  function highlight(i){
-    var card=listEl.querySelector('[data-i="'+i+'"]');
-    if(!card)return;
-    Array.prototype.forEach.call(listEl.querySelectorAll('.flash'),function(c){c.classList.remove('flash');});
-    card.classList.add('flash');
-    card.scrollIntoView({block:'center',behavior:'smooth'});
-  }
+  var pinned=null,pinnedAt=null;
+function unpin(){
+if(pinned&&pinned.parentNode===listEl){
+if(pinnedAt&&pinnedAt.parentNode===listEl)listEl.insertBefore(pinned,pinnedAt);
+else listEl.appendChild(pinned);
+pinned.classList.remove('pinned');
+}
+pinned=null;pinnedAt=null;
+}
+// clicar num ponto do mapa traz o card pro topo da lista, sem rolar a pagina
+function highlight(i){
+var card=listEl.querySelector('[data-i="'+i+'"]');
+if(!card)return;
+Array.prototype.forEach.call(listEl.querySelectorAll('.flash'),function(c){c.classList.remove('flash');});
+if(card!==pinned){
+unpin();
+pinnedAt=card.nextSibling;
+pinned=card;
+card.classList.add('pinned');
+listEl.insertBefore(card,listEl.firstChild);
+}
+card.classList.add('flash');
+}
 
   function render(day){
     Array.prototype.forEach.call(daysEl.children,function(b){
@@ -252,7 +272,7 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
     } else travelEl.hidden=true;
 
     var here=PLACES.filter(function(p){return p.city===day.ck;});
-    layer.clearLayers(); listEl.innerHTML='';
+    layer.clearLayers(); listEl.innerHTML=''; pinned=null; pinnedAt=null;
     var idx=0,open=[];
 
     GROUPS.forEach(function(g){
