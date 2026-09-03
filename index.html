@@ -67,10 +67,12 @@ h1 span{display:block} h1 .b{color:var(--lamp)} h1 .c{color:var(--pine)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-family:var(--mono);
   font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--frost)}
 .legend span{display:flex;align-items:center;gap:6px}
-.legend i{width:13px;height:13px;flex:none}
-.legend i.m{border-radius:50%;background:var(--lamp)}
-.legend i.c{border-radius:4px;background:var(--ember)}
-.legend i.a{border-radius:50%;border:2px solid var(--pine)}
+.legend i{width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center;
+border-radius:50%;border:1px solid transparent}
+.legend i svg{width:12px;height:12px}
+.legend i.m{background:var(--lamp);color:#12163A}
+.legend i.c{background:var(--ember);color:#fff}
+.legend i.a{background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}}
 .daytitle{font-family:var(--display);font-size:1.5rem;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
 .daymeta{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
   color:var(--frost);opacity:.7;margin:0 0 18px}
@@ -145,12 +147,15 @@ footer{margin-top:44px;font-family:var(--mono);font-size:11px;letter-spacing:.08
 .leaflet-popup-content .ph.shut{color:var(--ember)}
 .leaflet-popup-content a{color:var(--frost)}
 a.leaflet-popup-close-button{color:var(--frost)!important}
-.pin{width:27px;height:27px;display:flex;align-items:center;justify-content:center;
-  font-family:var(--mono);font-size:12px;font-weight:700;color:#12163A;
-  border:2px solid #12163A;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.pin.mercado{border-radius:50%;background:var(--lamp)}
-.pin.comida{border-radius:8px;background:var(--ember);color:#fff}
-.pin.atracao{border-radius:50%;background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}
+.pin{width:30px;height:30px;position:relative;display:flex;align-items:center;justify-content:center;
+border:2px solid #12163A;box-shadow:0 2px 6px rgba(0,0,0,.35);border-radius:50%}
+.pin svg{width:17px;height:17px;display:block}
+.pin .n{position:absolute;top:-7px;right:-7px;min-width:16px;height:16px;padding:0 3px;
+border-radius:9px;background:#12163A;color:#F6F4EE;border:1px solid rgba(246,244,238,.4);
+font-family:var(--mono);font-size:9px;font-weight:700;line-height:14px;text-align:center}
+.pin.mercado{background:var(--lamp);color:#12163A}
+.pin.comida{background:var(--ember);color:#fff}
+.pin.atracao{background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -174,9 +179,9 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
       <div id="map"></div>
       <div class="tilewarn" id="tilewarn">O mapa não carregou. A lista ao lado funciona igual, e cada ponto tem link pro Google Maps.</div>
       <div class="legend">
-        <span><i class="m"></i> mercado de natal</span>
-        <span><i class="c"></i> comer e beber</span>
-        <span><i class="a"></i> atração</span>
+        <span><i class="m"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 8.6 7.6h1.8L6.8 12.8H9L5 18.6h14L15 12.8h2.2L13.6 7.6h1.8z"/><path d="M10.8 18.6h2.4v3.2h-2.4z"/></svg></i> mercado de natal</span>
+        <span><i class="c"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.8" cy="5.5" r="2.5"/><circle cx="13.2" cy="5.7" r="2.3"/><path d="M5.8 7.4h10.4v12.2a2.4 2.4 0 0 1-2.4 2.4H8.2a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M16.8 9.4h1.6a3 3 0 0 1 0 6h-1.6v-2.1h1.5a.9.9 0 0 0 0-1.8h-1.5z"/></svg></i> comer e beber</span>
+        <span><i class="a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.2l-5.8 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg></i> atração</span>
       </div>
     </div>
     <div>
@@ -201,7 +206,9 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
   "use strict";
   var GROUPS=[{k:"mercado",l:"Mercados de Natal"},{k:"comida",l:"Comer e beber"},{k:"atracao",l:"Atrações"}];
 // o popup abre desviando dos botoes de zoom e de camadas do mapa
-var POPOPTS={maxWidth:280,keepInView:true,autoPanPaddingTopLeft:L.point(54,18),autoPanPaddingBottomRight:L.point(18,42)};
+var POPOPTS={maxWidth:Math.max(190,Math.min(280,(window.innerWidth||360)-140)),keepInView:true,
+autoPanPaddingTopLeft:L.point(54,58),autoPanPaddingBottomRight:L.point(18,44)};
+var ICONS={mercado:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 8.6 7.6h1.8L6.8 12.8H9L5 18.6h14L15 12.8h2.2L13.6 7.6h1.8z"/><path d="M10.8 18.6h2.4v3.2h-2.4z"/></svg>',comida:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.8" cy="5.5" r="2.5"/><circle cx="13.2" cy="5.7" r="2.3"/><path d="M5.8 7.4h10.4v12.2a2.4 2.4 0 0 1-2.4 2.4H8.2a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M16.8 9.4h1.6a3 3 0 0 1 0 6h-1.6v-2.1h1.5a.9.9 0 0 0 0-1.8h-1.5z"/></svg>',atracao:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.2l-5.8 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg>'};
   var listEl=document.getElementById('list'),titleEl=document.getElementById('daytitle'),
       metaEl=document.getElementById('daymeta'),tipEl=document.getElementById('lastday'),
       daysEl=document.getElementById('days'),travelEl=document.getElementById('travel');
@@ -301,8 +308,8 @@ card.classList.add('flash');
 
         if(isOpen){
           var num=n;
-          L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
-            popupAnchor:[0,-14],html:'<div class="pin '+p.kind+'">'+num+'</div>'})})
+          L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],
+            popupAnchor:[0,-17],html:'<div class="pin '+p.kind+'">'+ICONS[p.kind]+'<span class="n">'+num+'</span></div>'})})
            .bindPopup('<b>'+esc(p.name)+'</b><span class="ph">'+esc(lab.txt)+'</span><br>'+esc(p.note)+
              '<br><a href="'+p.gmaps+'" target="_blank" rel="noopener">Google Maps</a>',POPOPTS)
            .on('click',function(){highlight(num);})
