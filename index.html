@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercados de Natal · Viena, Bratislava e Budapeste</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap');
+:root{
+  --night:#12163A;--night-2:#1B2154;--night-3:#252C6B;
+  --lamp:#F5B93F;--ember:#E8613C;--pine:#4FBF8B;
+  --frost:#AEBBE6;--snow:#F6F4EE;--line:rgba(174,187,230,.18);
+  --display:'Bricolage Grotesque','Avenir Next Condensed',system-ui,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--night);
+  background-image:radial-gradient(60rem 30rem at 15% -10%,rgba(245,185,63,.10),transparent 60%),
+                   radial-gradient(50rem 26rem at 92% 4%,rgba(79,191,139,.08),transparent 60%);
+  background-attachment:fixed;color:var(--snow);font-family:var(--body);
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 72px}
+header{padding:52px 0 26px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--lamp);margin:0 0 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--lamp);flex:none}
+h1{font-family:var(--display);font-size:clamp(2.4rem,7.5vw,4.6rem);font-weight:800;
+  line-height:.94;letter-spacing:-.025em;margin:0 0 18px}
+h1 span{display:block} h1 .b{color:var(--lamp)} h1 .c{color:var(--pine)}
+.lede{max-width:56ch;color:var(--frost);margin:0}
+.days-label{font-family:var(--mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--frost);opacity:.7;margin:40px 0 10px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scroll-snap-type:x proximity}
+.day{flex:0 0 auto;scroll-snap-align:start;background:transparent;border:1px solid var(--line);
+  border-radius:12px;color:var(--frost);font-family:var(--body);cursor:pointer;
+  padding:10px 14px 11px;min-width:78px;text-align:left;
+  transition:border-color .15s,background .15s,transform .15s}
+.day:hover{border-color:rgba(245,185,63,.5)}
+.day .num{display:block;font-family:var(--display);font-size:1.45rem;font-weight:700;line-height:1;color:var(--snow)}
+.day .dow{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-top:5px;opacity:.65}
+.day .city{display:block;font-size:11px;margin-top:7px;font-weight:500}
+.day[aria-pressed="true"]{background:var(--lamp);border-color:var(--lamp);transform:translateY(-2px)}
+.day[aria-pressed="true"] .num,.day[aria-pressed="true"] .dow,.day[aria-pressed="true"] .city{color:#12163A;opacity:1}
+.day:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
+.panel{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin-top:8px;align-items:start}
+@media (max-width:860px){.panel{grid-template-columns:1fr}}
+#map{height:520px;border-radius:16px;border:1px solid var(--line);background:var(--night-2);z-index:1}
+@media (max-width:860px){#map{height:340px}}
+.maptools{display:flex;justify-content:flex-end;margin:0 0 10px}
+.maptoggle{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--frost);
+  font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+  transition:border-color .15s,background .15s,color .15s}
+.maptoggle:hover{border-color:var(--lamp);color:var(--lamp)}
+.maptoggle:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
+.maptoggle svg{width:13px;height:13px;flex:none}
+.maptoggle[aria-pressed="true"]{border-color:var(--lamp);color:var(--lamp);background:rgba(245,185,63,.10)}
+.panel.map-wide{grid-template-columns:1fr}
+.panel.map-wide #map{height:min(72vh,660px)}
+@media (max-width:860px){.maptools{display:none}}
+.tilewarn{display:none;padding:12px 14px;margin-top:10px;border-radius:10px;
+  background:rgba(232,97,60,.12);border:1px solid rgba(232,97,60,.4);font-size:.86rem}
+.tilewarn.on{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-family:var(--mono);
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--frost)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:13px;height:13px;flex:none}
+.legend i.m{border-radius:50%;background:var(--lamp)}
+.legend i.c{border-radius:4px;background:var(--ember)}
+.legend i.a{border-radius:50%;border:2px solid var(--pine)}
+.daytitle{font-family:var(--display);font-size:1.5rem;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
+.daymeta{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--frost);opacity:.7;margin:0 0 18px}
+.travel{background:var(--night-3);border:1px solid rgba(174,187,230,.28);border-radius:13px;padding:14px 16px;margin:0 0 16px}
+.travel-head{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--pine);margin:0 0 7px}
+.travel-route{font-weight:600;margin:0}
+.travel-time{font-family:var(--mono);font-size:.84rem;color:var(--lamp);margin:4px 0 0}
+.travel-note{font-size:.83rem;color:var(--frost);margin:8px 0 0}
+.travel-ops{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.travel-ops a{font-family:var(--mono);font-size:11px;color:var(--snow);text-decoration:none;
+  background:rgba(174,187,230,.12);border:1px solid var(--line);border-radius:7px;padding:5px 9px}
+.travel-ops a:hover{border-color:var(--lamp);color:var(--lamp)}
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.group-head{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--frost);opacity:.65;margin:18px 0 -2px}
+.group-head:first-child{margin-top:0}
+li.card{background:var(--night-2);border:1px solid var(--line);border-radius:13px;padding:14px 16px;transition:border-color .15s,background .15s}
+li.card.shut{opacity:.5}
+li.card.flash{border-color:var(--lamp);background:var(--night-3)}
+.card-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.card-name{font-weight:600;font-size:.98rem}
+.card-num{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;
+  margin-right:8px;vertical-align:-4px;font-family:var(--mono);font-size:11px;font-weight:600;color:#12163A}
+.card-num.mercado{border-radius:50%;background:var(--lamp)}
+.card-num.comida{border-radius:6px;background:var(--ember);color:var(--snow)}
+.card-num.atracao{border-radius:50%;border:2px solid var(--pine);color:var(--pine)}
+.card-num.off{border:1px dashed var(--line);color:var(--frost)}
+.badge{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  border-radius:5px;padding:2px 5px;margin-right:7px;vertical-align:2px}
+.badge.comida{color:var(--ember);border:1px solid rgba(232,97,60,.5)}
+.badge.atracao{color:var(--pine);border:1px solid rgba(79,191,139,.45)}
+.hours{font-family:var(--mono);font-size:.86rem;color:var(--lamp);white-space:nowrap;flex:none}
+.hours.shut{color:var(--ember)} .hours.tbd{color:var(--frost)}
+.card-note{font-size:.83rem;color:var(--frost);margin:6px 0 0}
+.card-links{margin-top:9px}
+.card-links a{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--frost);text-decoration:none;border-bottom:1px solid rgba(174,187,230,.35)}
+.card-links a:hover{color:var(--lamp);border-color:var(--lamp)}
+.lastday{margin-top:14px;padding:13px 15px;border-radius:12px;background:rgba(245,185,63,.09);
+  border:1px solid rgba(245,185,63,.3);font-size:.87rem}
+.lastday strong{color:var(--lamp)}
+.notes{margin-top:56px;border-top:1px solid var(--line);padding-top:34px}
+.notes h2{font-family:var(--display);font-size:1.7rem;font-weight:700;margin:0 0 20px;letter-spacing:-.015em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:18px}
+.note h3{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lamp);margin:0 0 7px;font-weight:400}
+.note p{margin:0;font-size:.9rem;color:var(--frost)}
+.note p+p{margin-top:8px}
+footer{margin-top:44px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--frost);opacity:.55;line-height:1.8}
+/* leaflet: mapa claro, painel escuro. controles seguem o tema da pagina */
+.leaflet-container{background:var(--night-2);font-family:var(--body)}
+.leaflet-control-zoom a{background:var(--night-2)!important;color:var(--snow)!important;border-color:var(--line)!important}
+.leaflet-control-layers{background:var(--night-2)!important;color:var(--snow)!important;
+  border:1px solid var(--line)!important;border-radius:9px!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+.leaflet-control-layers-expanded{padding:10px 12px!important;font-size:.85rem}
+.leaflet-control-layers-list label{display:block;margin:3px 0;cursor:pointer}
+.leaflet-control-layers-toggle{background-color:var(--night-2)!important}
+.leaflet-control-zoom a:hover{background:var(--night-3)!important}
+.leaflet-control-attribution{background:rgba(18,22,58,.75)!important;color:var(--frost)!important}
+.leaflet-control-attribution a{color:var(--frost)!important}
+.leaflet-popup-content-wrapper{background:var(--night-2);color:var(--snow);border-radius:11px;border:1px solid var(--line)}
+.leaflet-popup-tip{background:var(--night-2)}
+.leaflet-popup-content{margin:12px 14px;font-size:.87rem;line-height:1.5}
+.leaflet-popup-content b{display:block;margin-bottom:4px;font-size:.94rem}
+.leaflet-popup-content .ph{font-family:var(--mono);color:var(--lamp)}
+.leaflet-popup-content .ph.shut{color:var(--ember)}
+.leaflet-popup-content a{color:var(--frost)}
+a.leaflet-popup-close-button{color:var(--frost)!important}
+.pin{width:27px;height:27px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;font-weight:700;color:#12163A;
+  border:2px solid #12163A;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin.mercado{border-radius:50%;background:var(--lamp)}
+.pin.comida{border-radius:8px;background:var(--ember);color:#fff}
+.pin.atracao{border-radius:50%;background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">23 dez 2026 &rarr; 1 jan 2027 · viagem de trem</p>
+    <h1><span>Viena,</span><span class="b">Bratislava</span><span class="c">e Budapeste</span></h1>
+    <p class="lede">Todos os mercados de Natal do roteiro, com horário de cada dia, mais onde comer e beber. Escolha uma data e o mapa mostra só o que está aberto.</p>
+  </header>
+  <p class="days-label">Escolha o dia</p>
+  <div class="days" id="days" role="group" aria-label="Dias da viagem"></div>
+  <div class="panel">
+    <div>
+      <div class="maptools">
+        <button type="button" class="maptoggle" id="mapwide" aria-pressed="false" title="Alternar a largura do mapa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          <span id="mapwidelabel">Mapa largo</span>
+        </button>
+      </div>
+      <div id="map"></div>
+      <div class="tilewarn" id="tilewarn">O mapa não carregou. A lista ao lado funciona igual, e cada ponto tem link pro Google Maps.</div>
+      <div class="legend">
+        <span><i class="m"></i> mercado de natal</span>
+        <span><i class="c"></i> comer e beber</span>
+        <span><i class="a"></i> atração</span>
+      </div>
+    </div>
+    <div>
+      <h2 class="daytitle" id="daytitle"></h2>
+      <p class="daymeta" id="daymeta"></p>
+      <div class="travel" id="travel" hidden></div>
+      <ul class="list" id="list"></ul>
+      <div class="lastday" id="lastday" hidden></div>
+    </div>
+  </div>
+  <section class="notes"><h2>Antes de fechar tudo</h2><div class="grid"><div class="note"><h3>Datas ainda não oficiais</h3><p>Viena já publicou 2026. Budapeste e Bratislava não. Os horários dessas duas vêm da temporada passada e costumam se repetir quase iguais.</p><p>As datas novas saem por volta de outubro. Confira em vorosmarty.hu, bazilika.biz e visitbratislava.com.</p></div><div class="note"><h3>Restaurante nos dias 24 a 26</h3><p>Boa parte dos restaurantes de Viena fecha nesses três dias, inclusive os que o Google mostra como abertos todo dia. Por isso aparecem como confirmar.</p><p>Ligue ou reserve com antecedência. É o erro mais comum de quem passa o Natal lá.</p></div><div class="note"><h3>Belvedere está em dúvida</h3><p>Uma fonte diz que o mercado do palácio Belvedere não acontece em 2026. Por isso ele não está no mapa. Se confirmarem, costuma ir até 31/12.</p></div><div class="note"><h3>Dias 25 e 26 em Viena</h3><p>Fora dos mercados, quase tudo fecha: lojas, supermercados e boa parte dos restaurantes. Reserve jantar antes ou escolha hotel com refeição. Compre comida no dia 23.</p></div><div class="note"><h3>Compre o trem direto na operadora</h3><p>Revendedores como Trainline e Rail Europe cobram bem mais. Bratislava-Budapeste apareceu por quase 50 dólares neles, contra 10 a 20 euros no site próprio.</p><p>Use o Omio só pra comparar horários, e pague em regiojet.com, zssk.sk, mavcsoport.hu ou oebb.at.</p></div><div class="note"><h3>O mapa precisa de internet</h3><p>Os tiles do mapa e a biblioteca vêm da rede, então o mapa não funciona offline. A lista de horários continua legível sem conexão depois de carregada.</p><p>Se for usar na rua, tenha dados no celular ou tire um print das tabelas.</p></div><div class="note"><h3>Caneca com caução</h3><p>Em todo mercado você paga uns 3 a 5 euros de depósito na caneca do vinho quente e recebe de volta ao devolver. Em Bratislava dá pra devolver em qualquer barraca, não precisa voltar na mesma.</p></div><div class="note"><h3>Dinheiro</h3><p>Áustria e Eslováquia usam euro. Hungria usa forint. Quase toda barraca aceita cartão, mas leve algum troco pros vendedores menores.</p></div><div class="note"><h3>Roupa</h3><p>Entre 0 e 5 graus, com mais chuva que neve. O sol se põe às 16h, então quase tudo será no escuro e vocês vão passar horas de pé parados. Bota impermeável e meia de lã valem mais que casaco grosso.</p></div></div></section>
+  <footer>
+    Fontes: visitingvienna.com (atualizado 17/08/2026) · visitbratislava.com · budapestchristmas.com<br>
+    Mapa: OpenStreetMap<br>
+    Horários mudam de última hora. Confirme no site oficial na semana da viagem.
+  </footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>var DAYS=[{"id": "23", "num": "23", "dow": "qua", "month": "dez", "city": "Viena", "ck": "vie", "meta": "Chegada · último dia dos mercados pequenos"}, {"id": "24", "num": "24", "dow": "qui", "month": "dez", "city": "Viena", "ck": "vie", "meta": "Véspera de Natal · tudo fecha cedo"}, {"id": "25", "num": "25", "dow": "sex", "month": "dez", "city": "Viena", "ck": "vie", "meta": "Natal · cidade fechada fora dos mercados"}, {"id": "26", "num": "26", "dow": "sáb", "month": "dez", "city": "Viena", "ck": "vie", "meta": "Último dia dos mercados do centro"}, {"id": "27", "num": "27", "dow": "dom", "month": "dez", "city": "Bratislava", "ck": "bts", "meta": "Uma noite só", "travel": {"route": "Viena → Bratislava, de trem", "time": "cerca de 1h · sai de hora em hora", "note": "Wien Hbf até Bratislava hlavná stanica. Da estação são uns 15 minutos a pé até a cidade velha, ou 5 de bonde. Dia 27 é domingo, então confira a grade de feriado.", "ops": [["zssk.sk", "https://www.zssk.sk/en/"], ["oebb.at", "https://www.oebb.at/en/"]]}}, {"id": "28", "num": "28", "dow": "seg", "month": "dez", "city": "Budapeste", "ck": "bud", "meta": "Chegada em Budapeste", "travel": {"route": "Bratislava → Budapeste, de trem", "time": "cerca de 2h25 · direto, sem baldeação", "note": "Confira no bilhete a estação de chegada, pode ser Keleti ou Nyugati. O RegioJet inclui lugar marcado e serviço de bebida.", "ops": [["regiojet.com", "https://regiojet.com/"], ["zssk.sk", "https://www.zssk.sk/en/"], ["mavcsoport.hu", "https://www.mavcsoport.hu/en"]]}}, {"id": "29", "num": "29", "dow": "ter", "month": "dez", "city": "Budapeste", "ck": "bud", "meta": "Dia cheio"}, {"id": "30", "num": "30", "dow": "qua", "month": "dez", "city": "Budapeste", "ck": "bud", "meta": "Dia cheio"}, {"id": "31", "num": "31", "dow": "qui", "month": "dez", "city": "Budapeste", "ck": "bud", "meta": "Réveillon"}, {"id": "01", "num": "01", "dow": "sex", "month": "jan", "city": "Budapeste", "ck": "bud", "meta": "Ano Novo · último dia da viagem"}],PLACES=[{"city": "vie", "kind": "mercado", "name": "Christkindlmarkt · Rathausplatz", "note": "O maior de Viena. Pista de patinação ao lado segue até 6 de janeiro.", "lat": 48.2106456, "lng": 16.3587554, "hours": {"23": "10h–22h", "24": "10h–18h30", "25": "10h–22h", "26": "10h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Christkindlmarkt%20Rathausplatz%20Wien"}, {"city": "vie", "kind": "mercado", "name": "Stephansplatz", "note": "Na frente da catedral. Pequeno, mas fica no caminho de tudo.", "lat": 48.2087334, "lng": 16.3736765, "hours": {"23": "11h–21h", "24": "11h–16h", "25": "11h–19h", "26": "11h–19h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Weihnachtsmarkt%20Stephansplatz%20Wien"}, {"city": "vie", "kind": "mercado", "name": "Weihnachtsdorf · Maria-Theresien-Platz", "note": "Entre os dois grandes museus, com uma pista de gelo pequena.", "lat": 48.2046208, "lng": 16.3609675, "hours": {"23": "11h–21h", "24": "11h–16h", "25": "11h–19h", "26": "11h–19h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Weihnachtsdorf%20Maria-Theresien-Platz"}, {"city": "vie", "kind": "mercado", "name": "Schwarzenbergplatz", "note": "Novo em 2026. Horário ainda não publicado, mas a data de fim é 26/12.", "lat": 48.199545, "lng": 16.3756885, "hours": {"23": "?", "24": "?", "25": "?", "26": "?"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Schwarzenbergplatz%20Wien"}, {"city": "vie", "kind": "mercado", "name": "Schönbrunn", "note": "Vira mercado de Ano Novo e segue até 6 de janeiro. Fica longe do centro, reserve meio período.", "lat": 48.1858124, "lng": 16.3127641, "hours": {"23": "10h–21h", "24": "10h–16h", "25": "10h–19h", "26": "10h–19h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Weihnachtsmarkt%20Schloss%20Sch%C3%B6nbrunn"}, {"city": "vie", "kind": "mercado", "name": "Wintermarkt · Riesenradplatz (Prater)", "note": "Segue até 6 de janeiro. De novembro a março só parte dos brinquedos abre, e depende do tempo. Roda-gigante e autódromo funcionam, montanha-russa não.", "lat": 48.2166995, "lng": 16.3959008, "hours": {"23": "12h–22h", "24": "10h–17h", "25": "11h–22h", "26": "11h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Wintermarkt%20Riesenradplatz%20Wien"}, {"city": "vie", "kind": "mercado", "name": "Am Hof", "note": "Fecha dia 23. Fica a 3 minutos a pé do Freyung, dá pra emendar os dois.", "lat": 48.2110848, "lng": 16.3681599, "hours": {"23": "11h–21h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Weihnachtsmarkt%20Am%20Hof%20Wien"}, {"city": "vie", "kind": "mercado", "name": "Altwiener Christkindlmarkt · Freyung", "note": "Fecha dia 23. O mais tradicional dos pequenos.", "lat": 48.2116806, "lng": 16.3653148, "hours": {"23": "10h–21h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Altwiener%20Christkindlmarkt%20Freyung"}, {"city": "vie", "kind": "mercado", "name": "Art Advent · Karlsplatz", "note": "Fecha dia 23 e só abre ao meio-dia, então vá cedo. É o mais artesanal e o menos turístico.", "lat": 48.2004635, "lng": 16.3704545, "hours": {"23": "12h–20h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Art%20Advent%20Karlsplatz%20Wien"}, {"city": "vie", "kind": "mercado", "name": "Spittelberg", "note": "Fecha dia 23 e na quarta só abre às 14h. Ruelas estreitas, o mais charmoso de todos.", "lat": 48.2041557, "lng": 16.3571752, "hours": {"23": "14h–21h30"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Spittelberg%20Weihnachtsmarkt%20Wien"}, {"city": "vie", "kind": "comida", "name": "Block House Am Naschmarkt", "note": "A mesma rede que vocês gostaram na Alemanha, mesmo cardápio. Linke Wienzeile 4, perto do Karlsplatz.", "lat": 48.1997792, "lng": 16.3648674, "hours": {"23": "11h30–22h", "24": "confirmar", "25": "confirmar", "26": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Block%20House%20Am%20Naschmarkt%20Wien"}, {"city": "vie", "kind": "comida", "name": "Salm Bräu", "note": "O mais parecido com o Hofbräu Wirtshaus. Cervejaria própria no Rennweg 8, ao lado do Belvedere. Costela e joelho de porco são o carro-chefe, e a porção para um costuma dar para dois. Reserve.", "lat": 48.196667, "lng": 16.380861, "hours": {"23": "11h–23h30", "24": "confirmar", "25": "confirmar", "26": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Salm%20Br%C3%A4u%20Wien"}, {"city": "vie", "kind": "comida", "name": "1516 Brewing Company", "note": "Faz a própria cerveja, na Schwarzenbergstraße 2, a dois minutos do mercado da Schwarzenbergplatz. Grande e de preço justo.", "lat": 48.2033681, "lng": 16.3730843, "hours": {"23": "10h–2h", "24": "confirmar", "25": "confirmar", "26": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=1516%20Brewing%20Company%20Wien"}, {"city": "vie", "kind": "comida", "name": "Centimeter beim Rathaus", "note": "A carta do orçamento apertado. Porções gigantes de carne e cerveja da casa, na Lenaugasse 11.", "lat": 48.210481, "lng": 16.3540045, "hours": {"23": "10h–24h", "24": "confirmar", "25": "confirmar", "26": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Centimeter%20beim%20Rathaus%20Wien"}, {"city": "vie", "kind": "comida", "name": "Centimeter · Stiftgasse", "note": "Mesma casa, essa ao lado do mercado de Spittelberg. Útil no dia 23.", "lat": 48.2024877, "lng": 16.3546756, "hours": {"23": "10h–24h", "24": "confirmar", "25": "confirmar", "26": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Centimeter%20Stiftgasse%20Wien"}, {"city": "vie", "kind": "comida", "name": "Luftburg Kolarik (Prater)", "note": "Dentro do próprio Prater, casa com o dia 25. Joelho de porco e costelas. O Schweizerhaus, ali do lado, só abre de março a outubro.", "lat": 48.213041, "lng": 16.4034134, "hours": {"23": "11h–23h", "24": "confirmar", "25": "confirmar", "26": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Luftburg%20Kolarik%20Prater%20Wien"}, {"city": "bts", "kind": "mercado", "name": "Hlavné námestie · Praça Principal", "note": "O mercado principal. Cerveja, kapustnica e lokše. Vai até as 22h.", "lat": 48.143508, "lng": 17.1084789, "hours": {"27": "10h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Hlavn%C3%A9%20n%C3%A1mestie%20Bratislava"}, {"city": "bts", "kind": "mercado", "name": "Hviezdoslavovo námestie", "note": "Cinco minutos a pé do principal. Zona familiar com carrossel e food trucks.", "lat": 48.1412889, "lng": 17.107672, "hours": {"27": "10h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Hviezdoslavovo%20n%C3%A1mestie%20Bratislava"}, {"city": "bts", "kind": "mercado", "name": "Mercado medieval · Castelo", "note": "Só nos fins de semana, e o dia 27 é domingo, então deve valer. Confirme antes de subir.", "lat": 48.1421086, "lng": 17.1002348, "hours": {"27": "10h–18h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Bratislavsk%C3%BD%20hrad"}, {"city": "bts", "kind": "comida", "name": "Meštiansky pivovar", "note": "A escolha número um. Cervejaria com mais de cem anos na Drevená 8, faz a própria cerveja e o joelho de porco tem fama.", "lat": 48.146978, "lng": 17.1081552, "hours": {"27": "11h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Me%C5%A1tiansky%20pivovar%20Bratislava"}, {"city": "bts", "kind": "comida", "name": "Bratislavský Meštiansky Pivovar", "note": "Unidade irmã na Dunajská 21. Maior e mais barata, com a mesma cerveja.", "lat": 48.145483, "lng": 17.1180323, "hours": {"27": "11h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Bratislavsk%C3%BD%20Me%C5%A1tiansky%20Pivovar"}, {"city": "bts", "kind": "comida", "name": "Bratislava Flagship", "note": "Dentro de um teatro antigo na Námestie SNP 8. Prato grande com meio litro de cerveja por uns 10 euros.", "lat": 48.1461397, "lng": 17.1102885, "hours": {"27": "12h–23h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Bratislava%20Flagship%20restaurant"}, {"city": "bts", "kind": "comida", "name": "1. Slovak Pub", "note": "Na Obchodná 62. Casarão de vários andares, comida eslovaca barata. Peça a sopa de alho no pão.", "lat": 48.1483824, "lng": 17.1123815, "hours": {"27": "12h–22h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=1.%20Slovak%20Pub%20Bratislava"}, {"city": "bud", "kind": "mercado", "name": "Vörösmarty tér", "note": "O maior da cidade, mais de 150 barracas. Dia 28 é o último das barracas de artesanato. Depois sobra a comida, que é a melhor parte mesmo.", "lat": 47.496914, "lng": 19.0506573, "hours": {"28": "11h–21h", "29": "11h–21h", "30": "11h–21h", "31": "11h–3h", "01": "11h–15h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=V%C3%B6r%C3%B6smarty%20t%C3%A9r%20Budapest"}, {"city": "bud", "kind": "mercado", "name": "Advent Bazilika · Szent István tér", "note": "O mais bonito dos três. Show de luzes na fachada a cada 30 minutos, das 16h30 às 22h.", "lat": 47.5008902, "lng": 19.0538987, "hours": {"28": "11h–22h", "29": "11h–22h", "30": "11h–22h", "31": "11h–22h, comida até 3h", "01": "11h–18h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Szent%20Istv%C3%A1n%20t%C3%A9r%20Budapest"}, {"city": "bud", "kind": "mercado", "name": "Városháza Park · Deák tér", "note": "Menor e mais tranquilo. Segue até 10 de janeiro, é o mais garantido no dia 1º.", "lat": 47.4967072, "lng": 19.0560456, "hours": {"28": "10h–20h", "29": "10h–20h", "30": "10h–20h", "31": "10h–20h", "01": "10h–20h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=V%C3%A1rosh%C3%A1za%20Park%20Budapest"}, {"city": "bud", "kind": "comida", "name": "Trófea Grill · Király utca", "note": "Rodízio de buffet com grelha, preço fixo e bebida inclusa, cerveja também. A 5 minutos dos mercados. Reserve, principalmente perto do Ano Novo.", "lat": 47.4999491, "lng": 19.0593719, "hours": {"28": "12h–24h", "29": "12h–24h", "30": "12h–24h", "31": "confirmar", "01": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Tr%C3%B3fea%20Grill%20Kir%C3%A1ly%20Budapest"}, {"city": "bud", "kind": "comida", "name": "Élesztő", "note": "O melhor lugar de cerveja da cidade. Armazém antigo na Tűzoltó u. 22, mais de 20 torneiras e um balcão de açougue. Só abre às 15h.", "lat": 47.4835732, "lng": 19.0726474, "hours": {"28": "15h–1h", "29": "15h–2h", "30": "15h–2h", "31": "confirmar", "01": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=%C3%89leszt%C5%91%20Budapest"}, {"city": "bud", "kind": "comida", "name": "Csalánosi Csárda (Óbuda)", "note": "Húngaro tradicional de porção enorme, tábua de grelhados e música ao vivo. Uns 20 minutos do centro.", "lat": 47.5409835, "lng": 19.0446344, "hours": {"28": "9h–24h", "29": "9h–24h", "30": "9h–24h", "31": "confirmar", "01": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Csal%C3%A1nosi%20Cs%C3%A1rda%20%C3%93buda"}, {"city": "bud", "kind": "atracao", "name": "Pista de gelo do City Park", "note": "A maior pista ao ar livre da Europa, na frente do castelo Vajdahunyad. Costuma fechar das 14h às 16h e reabrir à noite, confira em mujegpalya.hu. Uns 9 euros por adulto.", "lat": 47.5147653, "lng": 19.0799971, "hours": {"28": "10h–20h30", "29": "10h–20h30", "30": "10h–20h30", "31": "confirmar", "01": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=V%C3%A1rosligeti%20M%C5%B1j%C3%A9gp%C3%A1lya"}, {"city": "bud", "kind": "atracao", "name": "Termas Széchenyi", "note": "No mesmo parque da pista de gelo, cinco minutos a pé. Compre o bilhete online, a fila na porta é longa.", "lat": 47.5186568, "lng": 19.0823791, "hours": {"28": "7h–20h", "29": "7h–20h", "30": "7h–20h", "31": "confirmar", "01": "confirmar"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Sz%C3%A9chenyi%20Thermal%20Bath%20Budapest"}, {"city": "bud", "kind": "atracao", "name": "Roda-gigante · Erzsébet tér", "note": "65 metros, funciona o ano todo. Ao lado do mercado do Városháza Park. Uns 12 euros, a volta dura 10 minutos.", "lat": 47.4981503, "lng": 19.0520441, "hours": {"28": "11h–23h", "29": "11h–23h", "30": "11h–23h", "31": "11h–24h", "01": "11h–23h"}, "gmaps": "https://www.google.com/maps/search/?api=1&query=Budapest%20Eye%20Erzs%C3%A9bet%20t%C3%A9r"}],TIPS={"23": "<strong>Cinco mercados fecham hoje:</strong> Am Hof, Freyung, Karlsplatz, Spittelberg e o Altes AKH. Estão todos num raio de 1,5 km, dá pra fazer a pé numa tarde. Comece pelo Karlsplatz, que fecha às 20h.", "25": "<strong>Melhor dia pro Prater.</strong> A cidade toda fecha no Natal, mas o Wintermarkt abre em horário de feriado, das 11h às 22h. Suba na roda-gigante por volta das 15h30, porque o sol se põe às 16h. Bilhete família por 34 euros, só na bilheteria.", "26": "<strong>Último dia em Viena.</strong> Os três mercados do centro acabam hoje. Se quiserem ver Schönbrunn ou o Prater, tem que ser hoje também, porque amanhã de manhã vocês pegam o trem.", "27": "<strong>Uma noite só em Bratislava.</strong> A cidade velha é pequena e os dois mercados ficam a 5 minutos a pé um do outro, os dois abertos até as 22h. Dá pra ver tudo com calma mesmo chegando ao meio-dia.", "28": "<strong>Último dia das barracas de artesanato do Vörösmarty.</strong> Se quiserem comprar lembrança, é hoje. De amanhã em diante sobra a parte de comida.", "29": "<strong>Dia da pista de gelo e das termas.</strong> As duas ficam no mesmo parque, a 5 minutos a pé uma da outra. Patina de manhã e passa a tarde na água quente do Széchenyi.", "30": "<strong>Alternativa</strong> caso o dia 29 tenha chovido: a pista e as termas funcionam com chuva. Se o 29 já rendeu, hoje é bom pro lado de Buda, o castelo e o Mercado Central.", "31": "<strong>Réveillon.</strong> Vörösmarty e Basílica ficam abertos até as 3h da manhã. A festa de rua fica concentrada na Nyugati e na Erzsébet tér.", "01": "<strong>Último dia da viagem.</strong> Tudo abre mais tarde e fecha mais cedo. O Városháza Park é o mais garantido, das 10h às 20h. Confirme os horários do Vörösmarty na semana, as fontes divergem sobre o dia 1º."},CENTERS={"vie": [48.205, 16.362, 12], "bts": [48.1423, 17.1055, 14], "bud": [47.4982, 19.0535, 14]};</script>
+<script>
+(function(){
+  "use strict";
+  var GROUPS=[{k:"mercado",l:"Mercados de Natal"},{k:"comida",l:"Comer e beber"},{k:"atracao",l:"Atrações"}];
+  var listEl=document.getElementById('list'),titleEl=document.getElementById('daytitle'),
+      metaEl=document.getElementById('daymeta'),tipEl=document.getElementById('lastday'),
+      daysEl=document.getElementById('days'),travelEl=document.getElementById('travel');
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function hoursLabel(h){
+    if(h===undefined||h===null)return{txt:"fechado",cls:"shut"};
+    if(h==="?")return{txt:"horário a confirmar",cls:"tbd"};
+    return{txt:h,cls:""};
+  }
+
+  var map=L.map('map',{scrollWheelZoom:false}).setView([CENTERS.vie[0],CENTERS.vie[1]],CENTERS.vie[2]);
+  var tilesOk=false;
+  // todos gratuitos e sem chave de API
+  var BASES={
+    'Padrão':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {attribution:'&copy; colaboradores do OpenStreetMap',maxZoom:19}),
+    'Cinza claro':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      {attribution:'Tiles &copy; Esri',maxZoom:16}),
+    'Alto contraste':L.tileLayer('https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+      {attribution:'&copy; colaboradores do OpenStreetMap · tiles HOT',maxZoom:19})
+  };
+  var tiles=BASES['Padrão'];
+  tiles.on('tileload',function(){tilesOk=true;});
+  tiles.once('tileerror',function(){
+    if(!tilesOk)document.getElementById('tilewarn').classList.add('on');
+  });
+  tiles.addTo(map);
+  L.control.layers(BASES,null,{position:'topright'}).addTo(map);
+  var layer=L.layerGroup().addTo(map);
+
+  function highlight(i){
+    var card=listEl.querySelector('[data-i="'+i+'"]');
+    if(!card)return;
+    Array.prototype.forEach.call(listEl.querySelectorAll('.flash'),function(c){c.classList.remove('flash');});
+    card.classList.add('flash');
+    card.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+
+  function render(day){
+    Array.prototype.forEach.call(daysEl.children,function(b){
+      b.setAttribute('aria-pressed',b.dataset.id===day.id?'true':'false');
+    });
+    titleEl.textContent=day.num+' de '+(day.month==='dez'?'dezembro':'janeiro')+' · '+day.city;
+    metaEl.textContent=day.meta;
+
+    if(day.travel){
+      var t=day.travel;
+      travelEl.innerHTML='<p class="travel-head">Manhã · trajeto</p>'+
+        '<p class="travel-route">'+esc(t.route)+'</p>'+
+        '<p class="travel-time">'+esc(t.time)+'</p>'+
+        '<p class="travel-note">'+esc(t.note)+'</p><div class="travel-ops">'+
+        t.ops.map(function(o){return '<a href="'+o[1]+'" target="_blank" rel="noopener">'+esc(o[0])+'</a>';}).join('')+
+        '</div>';
+      travelEl.hidden=false;
+    } else travelEl.hidden=true;
+
+    var here=PLACES.filter(function(p){return p.city===day.ck;});
+    layer.clearLayers(); listEl.innerHTML='';
+    var idx=0,open=[];
+
+    GROUPS.forEach(function(g){
+      var items=here.filter(function(p){return p.kind===g.k;});
+      if(!items.length)return;
+      var h=document.createElement('p'); h.className='group-head'; h.textContent=g.l;
+      listEl.appendChild(h);
+
+      items.forEach(function(p){
+        var hrs=p.hours[day.id],lab=hoursLabel(hrs),isOpen=!!hrs,n=null;
+        if(isOpen){n=++idx;open.push(p);}
+        var li=document.createElement('li');
+        li.className='card'+(isOpen?'':' shut');
+        if(n)li.setAttribute('data-i',n);
+        li.innerHTML='<div class="card-top"><span class="card-name">'+
+          '<span class="card-num '+(isOpen?p.kind:'off')+'">'+(n||'·')+'</span>'+
+          (p.kind==='mercado'?'':'<span class="badge '+p.kind+'">'+(p.kind==='comida'?'comer':'atração')+'</span>')+
+          esc(p.name)+'</span><span class="hours '+lab.cls+'">'+esc(lab.txt)+'</span></div>'+
+          '<p class="card-note">'+esc(p.note)+'</p>'+
+          '<div class="card-links"><a href="'+p.gmaps+'" target="_blank" rel="noopener">Abrir no Google Maps</a></div>';
+        listEl.appendChild(li);
+
+        if(isOpen){
+          var num=n;
+          L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
+            popupAnchor:[0,-14],html:'<div class="pin '+p.kind+'">'+num+'</div>'})})
+           .bindPopup('<b>'+esc(p.name)+'</b><span class="ph">'+esc(lab.txt)+'</span><br>'+esc(p.note)+
+             '<br><a href="'+p.gmaps+'" target="_blank" rel="noopener">Google Maps</a>')
+           .on('click',function(){highlight(num);})
+           .addTo(layer);
+        }
+      });
+    });
+
+    if(open.length){
+      map.fitBounds(L.latLngBounds(open.map(function(p){return [p.lat,p.lng];})),{padding:[46,46],maxZoom:15});
+    } else {
+      map.setView([CENTERS[day.ck][0],CENTERS[day.ck][1]],CENTERS[day.ck][2]);
+    }
+
+    if(TIPS[day.id]){tipEl.innerHTML=TIPS[day.id];tipEl.hidden=false;}else{tipEl.hidden=true;}
+  }
+
+  // alterna o mapa entre uma coluna e a largura total do painel
+  (function(){
+    var panel=document.querySelector('.panel'),
+        btn=document.getElementById('mapwide'),
+        lab=document.getElementById('mapwidelabel');
+    if(!panel||!btn)return;
+    btn.addEventListener('click',function(){
+      var on=panel.classList.toggle('map-wide');
+      btn.setAttribute('aria-pressed',on?'true':'false');
+      lab.textContent=on?'Mapa normal':'Mapa largo';
+      setTimeout(function(){map.invalidateSize();},220);
+    });
+  })();
+
+  DAYS.forEach(function(d){
+    var b=document.createElement('button');
+    b.type='button'; b.className='day'; b.dataset.id=d.id;
+    b.setAttribute('aria-pressed','false');
+    b.innerHTML='<span class="num">'+d.num+'</span><span class="dow">'+d.dow+' · '+d.month+
+      '</span><span class="city">'+d.city+'</span>';
+    b.addEventListener('click',function(){render(d);});
+    daysEl.appendChild(b);
+  });
+  render(DAYS[0]);
+})();
+</script>
+</body>
+</html>
