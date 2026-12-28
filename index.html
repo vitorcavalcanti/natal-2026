@@ -49,16 +49,30 @@ h1 span{display:block} h1 .b{color:var(--lamp)} h1 .c{color:var(--pine)}
 @media (max-width:860px){.panel{grid-template-columns:1fr}}
 #map{height:520px;border-radius:16px;border:1px solid var(--line);background:var(--night-2);z-index:1}
 @media (max-width:860px){#map{height:340px}}
+.maptools{display:flex;justify-content:flex-end;margin:0 0 10px}
+.maptoggle{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--frost);
+  font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+  transition:border-color .15s,background .15s,color .15s}
+.maptoggle:hover{border-color:var(--lamp);color:var(--lamp)}
+.maptoggle:focus-visible{outline:2px solid var(--snow);outline-offset:2px}
+.maptoggle svg{width:13px;height:13px;flex:none}
+.maptoggle[aria-pressed="true"]{border-color:var(--lamp);color:var(--lamp);background:rgba(245,185,63,.10)}
+.panel.map-wide{grid-template-columns:1fr}
+.panel.map-wide #map{height:min(72vh,660px)}
+@media (max-width:860px){.maptools{display:none}}
 .tilewarn{display:none;padding:12px 14px;margin-top:10px;border-radius:10px;
   background:rgba(232,97,60,.12);border:1px solid rgba(232,97,60,.4);font-size:.86rem}
 .tilewarn.on{display:block}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-family:var(--mono);
   font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--frost)}
 .legend span{display:flex;align-items:center;gap:6px}
-.legend i{width:13px;height:13px;flex:none}
-.legend i.m{border-radius:50%;background:var(--lamp)}
-.legend i.c{border-radius:4px;background:var(--ember)}
-.legend i.a{border-radius:50%;border:2px solid var(--pine)}
+.legend i{width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center;
+border-radius:50%;border:1px solid transparent}
+.legend i svg{width:12px;height:12px}
+.legend i.m{background:var(--lamp);color:#12163A}
+.legend i.c{background:var(--ember);color:#fff}
+.legend i.a{background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}}
 .daytitle{font-family:var(--display);font-size:1.5rem;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
 .daymeta{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
   color:var(--frost);opacity:.7;margin:0 0 18px}
@@ -78,6 +92,10 @@ ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;ga
 li.card{background:var(--night-2);border:1px solid var(--line);border-radius:13px;padding:14px 16px;transition:border-color .15s,background .15s}
 li.card.shut{opacity:.5}
 li.card.flash{border-color:var(--lamp);background:var(--night-3)}
+li.card.pinned{margin-top:7px;position:relative}
+li.card.pinned::before{content:"selecionado no mapa";position:absolute;top:-9px;left:14px;
+background:var(--lamp);color:#12163A;font-family:var(--mono);font-size:9px;letter-spacing:.12em;
+text-transform:uppercase;border-radius:4px;padding:1px 6px}
 .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .card-name{font-weight:600;font-size:.98rem}
 .card-num{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;
@@ -122,17 +140,22 @@ footer{margin-top:44px;font-family:var(--mono);font-size:11px;letter-spacing:.08
 .leaflet-popup-content-wrapper{background:var(--night-2);color:var(--snow);border-radius:11px;border:1px solid var(--line)}
 .leaflet-popup-tip{background:var(--night-2)}
 .leaflet-popup-content{margin:12px 14px;font-size:.87rem;line-height:1.5}
+@media (max-width:860px){.leaflet-popup-content{max-height:34vh;overflow-y:auto}
+.leaflet-popup-content-wrapper{max-width:calc(100vw - 76px)}}
 .leaflet-popup-content b{display:block;margin-bottom:4px;font-size:.94rem}
 .leaflet-popup-content .ph{font-family:var(--mono);color:var(--lamp)}
 .leaflet-popup-content .ph.shut{color:var(--ember)}
 .leaflet-popup-content a{color:var(--frost)}
 a.leaflet-popup-close-button{color:var(--frost)!important}
-.pin{width:27px;height:27px;display:flex;align-items:center;justify-content:center;
-  font-family:var(--mono);font-size:12px;font-weight:700;color:#12163A;
-  border:2px solid #12163A;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.pin.mercado{border-radius:50%;background:var(--lamp)}
-.pin.comida{border-radius:8px;background:var(--ember);color:#fff}
-.pin.atracao{border-radius:50%;background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}
+.pin{width:30px;height:30px;position:relative;display:flex;align-items:center;justify-content:center;
+border:2px solid #12163A;box-shadow:0 2px 6px rgba(0,0,0,.35);border-radius:50%}
+.pin svg{width:17px;height:17px;display:block}
+.pin .n{position:absolute;top:-7px;right:-7px;min-width:16px;height:16px;padding:0 3px;
+border-radius:9px;background:#12163A;color:#F6F4EE;border:1px solid rgba(246,244,238,.4);
+font-family:var(--mono);font-size:9px;font-weight:700;line-height:14px;text-align:center}
+.pin.mercado{background:var(--lamp);color:#12163A}
+.pin.comida{background:var(--ember);color:#fff}
+.pin.atracao{background:#F6F4EE;border-color:#1E7A55;color:#1E7A55}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -147,12 +170,18 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
   <div class="days" id="days" role="group" aria-label="Dias da viagem"></div>
   <div class="panel">
     <div>
+      <div class="maptools">
+        <button type="button" class="maptoggle" id="mapwide" aria-pressed="false" title="Alternar a largura do mapa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          <span id="mapwidelabel">Mapa largo</span>
+        </button>
+      </div>
       <div id="map"></div>
       <div class="tilewarn" id="tilewarn">O mapa não carregou. A lista ao lado funciona igual, e cada ponto tem link pro Google Maps.</div>
       <div class="legend">
-        <span><i class="m"></i> mercado de natal</span>
-        <span><i class="c"></i> comer e beber</span>
-        <span><i class="a"></i> atração</span>
+        <span><i class="m"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 8.6 7.6h1.8L6.8 12.8H9L5 18.6h14L15 12.8h2.2L13.6 7.6h1.8z"/><path d="M10.8 18.6h2.4v3.2h-2.4z"/></svg></i> mercado de natal</span>
+        <span><i class="c"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.8" cy="5.5" r="2.5"/><circle cx="13.2" cy="5.7" r="2.3"/><path d="M5.8 7.4h10.4v12.2a2.4 2.4 0 0 1-2.4 2.4H8.2a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M16.8 9.4h1.6a3 3 0 0 1 0 6h-1.6v-2.1h1.5a.9.9 0 0 0 0-1.8h-1.5z"/></svg></i> comer e beber</span>
+        <span><i class="a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.2l-5.8 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg></i> atração</span>
       </div>
     </div>
     <div>
@@ -176,6 +205,10 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
 (function(){
   "use strict";
   var GROUPS=[{k:"mercado",l:"Mercados de Natal"},{k:"comida",l:"Comer e beber"},{k:"atracao",l:"Atrações"}];
+// o popup abre desviando dos botoes de zoom e de camadas do mapa
+var POPOPTS={maxWidth:Math.max(190,Math.min(280,(window.innerWidth||360)-140)),keepInView:true,
+autoPanPaddingTopLeft:L.point(54,58),autoPanPaddingBottomRight:L.point(18,44)};
+var ICONS={mercado:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 8.6 7.6h1.8L6.8 12.8H9L5 18.6h14L15 12.8h2.2L13.6 7.6h1.8z"/><path d="M10.8 18.6h2.4v3.2h-2.4z"/></svg>',comida:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.8" cy="5.5" r="2.5"/><circle cx="13.2" cy="5.7" r="2.3"/><path d="M5.8 7.4h10.4v12.2a2.4 2.4 0 0 1-2.4 2.4H8.2a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M16.8 9.4h1.6a3 3 0 0 1 0 6h-1.6v-2.1h1.5a.9.9 0 0 0 0-1.8h-1.5z"/></svg>',atracao:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.2l-5.8 3 1.1-6.4-4.6-4.5 6.4-.9z"/></svg>'};
   var listEl=document.getElementById('list'),titleEl=document.getElementById('daytitle'),
       metaEl=document.getElementById('daymeta'),tipEl=document.getElementById('lastday'),
       daysEl=document.getElementById('days'),travelEl=document.getElementById('travel');
@@ -187,8 +220,7 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
     return{txt:h,cls:""};
   }
 
-  var C0=CENTERS[DAYS[0].ck];
-  var map=L.map('map',{scrollWheelZoom:false}).setView([C0[0],C0[1]],C0[2]);
+  var map=L.map('map',{scrollWheelZoom:false}).setView([CENTERS[DAYS[0].ck][0],CENTERS[DAYS[0].ck][1]],CENTERS[DAYS[0].ck][2]);
   var tilesOk=false;
   // todos gratuitos e sem chave de API
   var BASES={
@@ -208,13 +240,29 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
   L.control.layers(BASES,null,{position:'topright'}).addTo(map);
   var layer=L.layerGroup().addTo(map);
 
-  function highlight(i){
-    var card=listEl.querySelector('[data-i="'+i+'"]');
-    if(!card)return;
-    Array.prototype.forEach.call(listEl.querySelectorAll('.flash'),function(c){c.classList.remove('flash');});
-    card.classList.add('flash');
-    card.scrollIntoView({block:'center',behavior:'smooth'});
-  }
+  var pinned=null,pinnedAt=null;
+function unpin(){
+if(pinned&&pinned.parentNode===listEl){
+if(pinnedAt&&pinnedAt.parentNode===listEl)listEl.insertBefore(pinned,pinnedAt);
+else listEl.appendChild(pinned);
+pinned.classList.remove('pinned');
+}
+pinned=null;pinnedAt=null;
+}
+// clicar num ponto do mapa traz o card pro topo da lista, sem rolar a pagina
+function highlight(i){
+var card=listEl.querySelector('[data-i="'+i+'"]');
+if(!card)return;
+Array.prototype.forEach.call(listEl.querySelectorAll('.flash'),function(c){c.classList.remove('flash');});
+if(card!==pinned){
+unpin();
+pinnedAt=card.nextSibling;
+pinned=card;
+card.classList.add('pinned');
+listEl.insertBefore(card,listEl.firstChild);
+}
+card.classList.add('flash');
+}
 
   function render(day){
     Array.prototype.forEach.call(daysEl.children,function(b){
@@ -235,7 +283,7 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
     } else travelEl.hidden=true;
 
     var here=PLACES.filter(function(p){return p.city===day.ck;});
-    layer.clearLayers(); listEl.innerHTML='';
+    layer.clearLayers(); listEl.innerHTML=''; pinned=null; pinnedAt=null;
     var idx=0,open=[];
 
     GROUPS.forEach(function(g){
@@ -260,10 +308,10 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
 
         if(isOpen){
           var num=n;
-          L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
-            popupAnchor:[0,-14],html:'<div class="pin '+p.kind+'">'+num+'</div>'})})
+          L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],
+            popupAnchor:[0,-17],html:'<div class="pin '+p.kind+'">'+ICONS[p.kind]+'<span class="n">'+num+'</span></div>'})})
            .bindPopup('<b>'+esc(p.name)+'</b><span class="ph">'+esc(lab.txt)+'</span><br>'+esc(p.note)+
-             '<br><a href="'+p.gmaps+'" target="_blank" rel="noopener">Google Maps</a>')
+             '<br><a href="'+p.gmaps+'" target="_blank" rel="noopener">Google Maps</a>',POPOPTS)
            .on('click',function(){highlight(num);})
            .addTo(layer);
         }
@@ -278,6 +326,20 @@ a.leaflet-popup-close-button{color:var(--frost)!important}
 
     if(TIPS[day.id]){tipEl.innerHTML=TIPS[day.id];tipEl.hidden=false;}else{tipEl.hidden=true;}
   }
+
+  // alterna o mapa entre uma coluna e a largura total do painel
+  (function(){
+    var panel=document.querySelector('.panel'),
+        btn=document.getElementById('mapwide'),
+        lab=document.getElementById('mapwidelabel');
+    if(!panel||!btn)return;
+    btn.addEventListener('click',function(){
+      var on=panel.classList.toggle('map-wide');
+      btn.setAttribute('aria-pressed',on?'true':'false');
+      lab.textContent=on?'Mapa normal':'Mapa largo';
+      setTimeout(function(){map.invalidateSize();},220);
+    });
+  })();
 
   DAYS.forEach(function(d){
     var b=document.createElement('button');
